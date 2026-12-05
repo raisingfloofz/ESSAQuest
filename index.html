@@ -39,13 +39,27 @@ function drawCharacter(x,y,t){
   ctx.drawImage(brisket,x-w/2,y-h+bob,w,h);
   ctx.restore();
 }
-function render(t){let dt=Math.min(50,t-(last||t))/1000;last=t;let dx=target.x-pos.x,dy=target.y-pos.y,dist=Math.hypot(dx,dy);walking=dist>1;if(walking){let step=Math.min(dist,225*dt);pos.x+=dx/dist*step;pos.y+=dy/dist*step;if(step===dist){try{localStorage.setItem('essaquest-starter-position',JSON.stringify(pos))}catch{}}}ctx.clearRect(0,0,c.width,c.height);ctx.save();ctx.setTransform(coverScale*zoom,0,0,coverScale*zoom,coverX+coverScale*camX,coverY+coverScale*camY);const activeBg=territoryBgs[currentPlace]||bg;if(activeBg.complete&&activeBg.naturalWidth)ctx.drawImage(activeBg,0,0,WORLD_W,WORLD_H);else{ctx.fillStyle='#487c36';ctx.fillRect(0,0,WORLD_W,WORLD_H)}drawCharacter(pos.x,pos.y,t);ctx.restore();requestAnimationFrame(render)}requestAnimationFrame(render);
+
+const sceneLayouts={
+ township:[['HomezMart',300,490,320],['GearShop',1200,490,320],['NewsStand',770,380,250]],
+ forest:[['Clothez4Boyz',260,530,280],['Clothez4Girlz',1240,530,280],['Library',1130,790,270]],
+ dirtyness:[['Trading House',420,470,340],['ESSAzSquared',1110,590,340]],
+ coldness:[['ItzCold Restaurant',770,490,380]],
+ warmness:[['Snackz and Stuffz',360,530,340],['TablezRus',1170,530,340]]
+};
+const sceneBuildings={};
+function initBuildings(){const paths=Object.fromEntries(destinations.map(([name,file])=>[name,file.startsWith('Other-Landmarks/')?file:'Stores-Outside/'+file]));paths.NewsStand='Stores-Outside/NewsStand-outside.png';for(const [place,layout] of Object.entries(sceneLayouts)){sceneBuildings[place]=layout.map(([name,x,y,w])=>{const img=new Image();img.src=paths[name];return {name,x,y,w,img}})}}
+function buildingRect(b){const h=b.w*b.img.naturalHeight/b.img.naturalWidth;return {x:b.x-b.w/2,y:b.y-h,w:b.w,h}}
+function drawSceneObjects(t){const objects=(sceneBuildings[currentPlace]||[]).filter(b=>b.img.complete&&b.img.naturalWidth).map(b=>({y:b.y,draw:()=>{const r=buildingRect(b);ctx.drawImage(b.img,r.x,r.y,r.w,r.h)}}));objects.push({y:pos.y,draw:()=>drawCharacter(pos.x,pos.y,t)});objects.sort((a,b)=>a.y-b.y).forEach(o=>o.draw())}
+function tapBuilding(p){for(const b of [...(sceneBuildings[currentPlace]||[])].sort((a,b)=>b.y-a.y)){if(!b.img.naturalWidth)continue;const r=buildingRect(b);if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h){target=nearest({x:b.x,y:b.y+25});return true}}return false}
+
+function render(t){let dt=Math.min(50,t-(last||t))/1000;last=t;let dx=target.x-pos.x,dy=target.y-pos.y,dist=Math.hypot(dx,dy);walking=dist>1;if(walking){let step=Math.min(dist,225*dt);pos.x+=dx/dist*step;pos.y+=dy/dist*step;if(step===dist){try{localStorage.setItem('essaquest-starter-position',JSON.stringify(pos))}catch{}}}ctx.clearRect(0,0,c.width,c.height);ctx.save();ctx.setTransform(coverScale*zoom,0,0,coverScale*zoom,coverX+coverScale*camX,coverY+coverScale*camY);const activeBg=territoryBgs[currentPlace]||bg;if(activeBg.complete&&activeBg.naturalWidth)ctx.drawImage(activeBg,0,0,WORLD_W,WORLD_H);else{ctx.fillStyle='#487c36';ctx.fillRect(0,0,WORLD_W,WORLD_H)}drawSceneObjects(t);ctx.restore();requestAnimationFrame(render)}requestAnimationFrame(render);
 const pointers=new Map();let gesture=null,ignoreTap=false;
 function worldAt(s){return {x:(s.x-camX)/zoom,y:(s.y-camY)/zoom}}
 function pinch(){const pts=[...pointers.values()];if(pts.length<2)return;const a=pts[0],b=pts[1];const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2};const dist=Math.hypot(a.x-b.x,a.y-b.y);if(gesture){const anchor=gesture.anchor;zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,gesture.zoom*dist/gesture.distance));camX=center.x-anchor.x*zoom;camY=center.y-anchor.y*zoom;clampCamera()}else{gesture={distance:dist,zoom,anchor:worldAt(center)}}}
 c.addEventListener('pointerdown',e=>{if(!document.querySelector('#welcome').hidden||!settingsModal.hidden||!mapModal.hidden)return;e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,coords(e));if(pointers.size>=2){ignoreTap=true;gesture=null;pinch()}});
 c.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,coords(e));if(pointers.size>=2){ignoreTap=true;pinch()}});
-function endPointer(e){if(!pointers.has(e.pointerId))return;const screen=coords(e);if(pointers.size===1&&!ignoreTap&&document.querySelector('#welcome').hidden&&settingsModal.hidden&&mapModal.hidden){target=nearest(worldAt(screen))}pointers.delete(e.pointerId);if(pointers.size<2){gesture=null;if(pointers.size===0)ignoreTap=false}};
+function endPointer(e){if(!pointers.has(e.pointerId))return;const screen=coords(e);if(pointers.size===1&&!ignoreTap&&document.querySelector('#welcome').hidden&&settingsModal.hidden&&mapModal.hidden){const p=worldAt(screen);if(!tapBuilding(p))target=nearest(p)}pointers.delete(e.pointerId);if(pointers.size<2){gesture=null;if(pointers.size===0)ignoreTap=false}};
 c.addEventListener('pointerup',endPointer);c.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);gesture=null;if(!pointers.size)ignoreTap=false});
 c.addEventListener('wheel',e=>{e.preventDefault();const s=coords(e);zoomAt(zoom*(e.deltaY<0?1.12:.89),s.x,s.y)},{passive:false});
 const fullButton=document.querySelector('#fullscreen');
@@ -97,6 +111,7 @@ document.querySelector('#start').onclick=()=>document.querySelector('#welcome').
 
 const territoryByDestination={'HomezMart':'township','GearShop':'township','Clothez4Boyz':'forest','Clothez4Girlz':'forest','Library':'forest','ESSAzSquared':'dirtyness','Trading House':'dirtyness','ItzCold Restaurant':'coldness','Snackz and Stuffz':'warmness','TablezRus':'warmness'};
 const destinations=[["HomezMart", "homezmart-outside.png", 35.5, 40.5, true], ["GearShop", "gearshop-outside.png", 58, 48.5, true], ["Clothez4Boyz", "clothez4boyz-outside.png", 13, 37, false], ["Clothez4Girlz", "clothez4girlz-outside.png", 22, 49, false], ["ESSAzSquared", "essazsquared-outside.png", 77, 45, false], ["Snackz and Stuffz", "snackzandstuffz-outside.png", 42, 88, false], ["TablezRus", "tablezRus-outside.png", 54, 76, false], ["ItzCold Restaurant", "Other-Landmarks/ItzCold-Restaurant/itzcold-outside.png", 47, 20, false], ["Library", "Other-Landmarks/Library/library-outside.png", 12, 61, false], ["Trading House", "Other-Landmarks/Trading-House/tradinghouse-outside.png", 81, 25, false]];
+initBuildings();
 const destinationModal=document.querySelector('#destinationModal');
 const frame=mapModal.querySelector('.map-frame');
 for(const [name,file,x,y,baked] of destinations){const b=document.createElement('button');b.className='map-destination '+(baked?'baked':file?'':'marker');b.style.left=x+'%';b.style.top=y+'%';b.title=name;b.setAttribute('aria-label','Visit '+name);if(file&&!baked){const img=document.createElement('img');img.src=(file.startsWith('Other-Landmarks/')?file:'Stores-Outside/'+file);img.alt='';b.append(img)}const label=document.createElement('span');label.textContent=name;b.append(label);b.onclick=()=>travelTo(territoryByDestination[name]);frame.append(b)}
