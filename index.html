@@ -86,9 +86,9 @@ function tapBuilding(p){for(const b of [...(sceneBuildings[currentPlace]||[])].s
 
 
 const phase2Keys=new Set();let phase2Manual=false,phase2PadButtons=[];const phase2Directions={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
-function phase2CanMove(){return $('welcome').hidden&&!document.querySelector('.modal:not([hidden])')&&!document.hidden&&$('collectionModal').hidden&&!transitioning&&!quest;}
+function phase2CanMove(){return $('welcome').hidden&&!document.querySelector('.modal:not([hidden])')&&!document.hidden&&$('collectionModal').hidden&&!transitioning&&!quest&&!editing;}
 window.addEventListener('keydown',e=>{if(!phase2Directions[e.code]||!phase2CanMove()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;e.preventDefault();phase2Keys.add(e.code)});window.addEventListener('keyup',e=>phase2Keys.delete(e.code));window.addEventListener('blur',()=>phase2Keys.clear());document.addEventListener('visibilitychange',()=>phase2Keys.clear());
-function phase2Movement(){let x=0,y=0;const active=phase2CanMove();if(!active)phase2Keys.clear();for(const key of phase2Keys){const d=phase2Directions[key];x+=d[0];y+=d[1]}let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected)}catch{}if(pad){const b=pad.buttons.map(v=>v.pressed);if(active){const ax=pad.axes[0]||0,ay=pad.axes[1]||0;x+=Math.abs(ax)>.22?ax:0;y+=Math.abs(ay)>.22?ay:0;x+=(b[15]?1:0)-(b[14]?1:0);y+=(b[13]?1:0)-(b[12]?1:0);if(b[3]&&!phase2PadButtons[3])$('mapButton').click();if(b[9]&&!phase2PadButtons[9])$('settingsButton').click();if(b[2]&&!phase2PadButtons[2])$('home').click();}else if(b[1]&&!phase2PadButtons[1]){const modals=[...document.querySelectorAll('.modal:not([hidden])')];const m=modals.sort((a,b)=>(parseInt(getComputedStyle(b).zIndex)||0)-(parseInt(getComputedStyle(a).zIndex)||0))[0];const close=m?.querySelector('#dialogNo:not([hidden]),#dialogYes,#miniClose,#closeMap,#closeSettings,#collectionBack,#destinationExit,#emojiClose,#chatOkay,#rewardOkay');close?.click()}phase2PadButtons=b}else phase2PadButtons=[];if(active&&phase2CanMove()&&Math.hypot(x,y)>.1){const n=Math.hypot(x,y);target=nearest({x:pos.x+x/n*30,y:pos.y+y/n*30});phase2Manual=true}else if(phase2Manual){target={...pos};phase2Manual=false;try{localStorage.setItem('essaquest-starter-position',JSON.stringify(pos))}catch{}}}
+function phase2Movement(){let x=0,y=0;const active=phase2CanMove();if(!active)phase2Keys.clear();for(const key of phase2Keys){const d=phase2Directions[key];x+=d[0];y+=d[1]}let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected)}catch{}if(pad){const b=pad.buttons.map(v=>v.pressed);if(active){const ax=pad.axes[0]||0,ay=pad.axes[1]||0;x+=Math.abs(ax)>.22?ax:0;y+=Math.abs(ay)>.22?ay:0;x+=(b[15]?1:0)-(b[14]?1:0);y+=(b[13]?1:0)-(b[12]?1:0);if(b[3]&&!phase2PadButtons[3])$('mapButton').click();if(b[9]&&!phase2PadButtons[9])$('settingsButton').click();if(b[2]&&!phase2PadButtons[2])$('home').click();}else if(b[1]&&!phase2PadButtons[1]){const modals=[...document.querySelectorAll('.modal:not([hidden])')];const m=modals.sort((a,b)=>(parseInt(getComputedStyle(b).zIndex)||0)-(parseInt(getComputedStyle(a).zIndex)||0))[0];const close=m?.querySelector('#dialogNo:not([hidden]),#dialogYes,#miniClose,#closeMap,#closeSettings,#collectionBack,#destinationExit,#eqClose,#emojiClose,#chatOkay,#rewardOkay');close?.click()}phase2PadButtons=b}else phase2PadButtons=[];if(active&&phase2CanMove()&&Math.hypot(x,y)>.1){const n=Math.hypot(x,y);target=nearest({x:pos.x+x/n*30,y:pos.y+y/n*30});phase2Manual=true}else if(phase2Manual){target={...pos};phase2Manual=false;try{localStorage.setItem('essaquest-starter-position',JSON.stringify(pos))}catch{}}}
 
 function render(t){let dt=Math.min(50,t-(last||t))/1000;last=t;phase2Movement();let dx=target.x-pos.x,dy=target.y-pos.y,dist=Math.hypot(dx,dy);walking=dist>1;if(walking&&phase2CanMove()){let step=Math.min(dist,225*dt);const next={x:pos.x+dx/dist*step,y:pos.y+dy/dist*step};if(worldStep(next)){pos=next}else{target={...pos}};if(step===dist){try{localStorage.setItem('essaquest-starter-position',JSON.stringify(pos))}catch{}}}ctx.clearRect(0,0,c.width,c.height);ctx.save();ctx.setTransform(coverScale*zoom,0,0,coverScale*zoom,coverX+coverScale*camX,coverY+coverScale*camY);const activeBg=territoryBgs[currentPlace]||bg;if(activeBg.complete&&activeBg.naturalWidth)ctx.drawImage(activeBg,0,0,WORLD_W,WORLD_H);else{ctx.fillStyle='#487c36';ctx.fillRect(0,0,WORLD_W,WORLD_H)}drawSceneObjects(t);extendedFrame(t,dt);ctx.restore();requestAnimationFrame(render)}requestAnimationFrame(render);
 const pointers=new Map();let gesture=null,ignoreTap=false;
@@ -153,7 +153,7 @@ for(const [i,id] of starters.entries()){const button=document.createElement('but
 $('starterNext').onclick=()=>{if(!chosen)return;asset(chosen,$('namePreview'));showSetup('namePlayer',1600/954)};
 $('nameForm').onsubmit=e=>{e.preventDefault();const name=$('playerName').value.trim();if(!name||!chosen)return;profile={name,starter:chosen};try{localStorage.setItem('essaquest-profile',JSON.stringify(profile))}catch{themedAlert('Your browser could not save your player profile.')}enterGame();initializeWallet(true)};
 let muted=false;try{muted=localStorage.getItem('essaquest-muted')==='true'}catch{}let audio;function clickSound(pop=false){if(muted)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio ||= new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(pop?650:480,t);o.frequency.exponentialRampToValueAtTime(pop?900:280,t+.065);g.gain.setValueAtTime(.055,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.1)}catch{}}
-function syncSound(){$('soundToggle').textContent='Sound: '+(muted?'Off':'On');$('chooseSound').setAttribute('aria-pressed',String(muted));$('effectsButton').setAttribute('aria-pressed',String(!muted));$('effectsButton').setAttribute('aria-label',muted?'Turn sound effects on':'Turn sound effects off')}function toggleSound(){muted=!muted;try{localStorage.setItem('essaquest-muted',String(muted))}catch{}syncSound();if(!muted)clickSound()}syncSound();$('soundToggle').onclick=toggleSound;$('effectsButton').onclick=toggleSound;$('chooseSound').onclick=toggleSound;for(const b of document.querySelectorAll('.setupSettings'))b.onclick=()=>settingsModal.hidden=false;document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.target.closest('button');if(b&&b.id!=='soundToggle'&&true)clickSound(b.classList.contains('face'))},true);
+function syncSound(){$('soundToggle').textContent='Sound: '+(muted?'Off':'On');$('chooseSound').setAttribute('aria-pressed',String(muted));$('effectsButton').setAttribute('aria-pressed',String(!muted));$('effectsButton').setAttribute('aria-label',muted?'Turn sound effects on':'Turn sound effects off')}function toggleSound(){muted=!muted;try{localStorage.setItem('essaquest-muted',String(muted))}catch{}syncSound();if(!muted)clickSound()}syncSound();$('soundToggle').onclick=toggleSound;$('effectsButton').onclick=toggleSound;$('chooseSound').onclick=toggleSound;for(const b of document.querySelectorAll('.setupSettings'))b.onclick=()=>settingsModal.hidden=false;document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.target.closest('button');if(b&&b.id!=='soundToggle'&&(!b.closest('#gamesModal')||e.detail===0))clickSound(b.classList.contains('face'))},true);
 document.querySelector('#home').onclick=goHome;document.querySelector('#help').onclick=()=>themedAlert('Tap/click anywhere inside the fenced yard or house to walk. Pinch with two fingers to zoom and pan, or use your mouse wheel. Your ESSA is controlled by tapping or clicking the yard or floor. Position saves on this device. Furniture comes later.');const centerButton=document.querySelector('#center');if(centerButton)centerButton.onclick=()=>{target=currentPlace!=='house'?{x:770,y:640}:{x:680,y:568};zoom=1;camX=0;camY=0;try{localStorage.removeItem('essaquest-starter-position')}catch{}};
 
 const territoryByDestination={'HomezMart':'township','GearShop':'township','Party House':'forest','Hangout':'forest','Library':'forest','ESSAzSquared':'dirtyness','Trading House':'dirtyness','ItzCold Restaurant':'coldness','Snackz and Stuffz':'warmness','TablezRus':'warmness'};
@@ -206,7 +206,7 @@ $('wallButton').onclick=()=>extrovertNotice('Wall Updates are for users of ESSAQ
 $('extrovertButton').onclick=()=>themedAlert('ESSAQuest Extrovert Edition Is Coming Soon. Everything you love about ESSAQuest, but you can make new friends!');
 function themedConfirm(message){return themedDialog(message,true)}function themedAlert(message){return themedDialog(message)}
 
-(()=>{const q=s=>document.querySelector(s);let activeGame='',gameCleanup=null,round=0,paid=false;const live=r=>r===round&&!$('gamesModal').hidden;function fitBoard(count,preferred){const b=q('#gameBoard');if(!b)return;const w=Math.min(innerWidth*.96,980)-28,h=Math.max(40,innerHeight*.96-195);let best={cols:preferred,size:0};for(let c=preferred;c<=Math.min(count,14);c++){const rows=Math.ceil(count/c),size=Math.floor(Math.min((w-3*(c-1))/c,(h-3*(rows-1))/rows,preferred===3?110:78));if(size>best.size)best={cols:c,size}}if(preferred===5&&count===25)best={cols:5,size:Math.floor(Math.min(w/5-3,h/5-3,78))};if(preferred===3)best={cols:3,size:Math.floor(Math.min(w/3-3,h/3-3,110))};b.style.setProperty('--cols',best.cols);b.style.setProperty('--cell',Math.max(8,best.size)+'px');b.dataset.count=count;b.dataset.preferred=preferred}window.addEventListener('resize',()=>{const b=q('#gameBoard');if(b?.dataset.count)fitBoard(+b.dataset.count,+b.dataset.preferred)});const outfits=starters.slice(0,7);const state={get coins(){return profile.coins},set coins(v){profile.coins=v}};const save=()=>saveProfile(),status=()=>updateCoins(),gameTap=()=>clickSound(),objectiveMet=()=>{},play=()=>{},buddyActive=()=>false;const toast=themedAlert;const confirmHint=async cb=>{if(await themedConfirm('Buy a hint for 5 coins?'))cb()};function reward(n){profile.coins+=n;save();status()}function result(t,m,next){const r=round;themedAlert(t+' — '+m).then(()=>{if(next&&live(r))next()})}function earned(){if(paid)return;paid=true;reward(50);result('You won!','50 coins earned.')}function full(t,html){round++;paid=false;gameCleanup?.();gameCleanup=null;$('miniTitle').textContent=t;$('fullContent').innerHTML=html}function outfit(n){const id=n==='cars'?starters[0]:n==='batcow'?starters[3]:n;const im=new Image();setPetImage(id,im);return im.getAttribute('src')}function gamesMenu(){activeGame='';full('ESSAQuest Minigames','<div id="gameChoices"></div><p>Win to earn coins!</p>');for(const [id,name,art] of [['tiles','ESSA Tiles','essa-tiles'],['tictactoe','ESSA Tic-Tac-Toe','essa-tictactoe'],['twist','ESSA Twist','essatwist'],['memory','Memory Game','memory-game'],['highway','ESSA Rush','essa-rush-machine']]){const b=document.createElement('button');const im=new Image();im.src='Games/'+art+'.png';im.onerror=()=>{im.remove()};b.append(im);const label=document.createElement('strong');label.textContent=name;b.append(label);b.onclick=()=>startGame(id);$('gameChoices').append(b)}}
+(()=>{const q=s=>document.querySelector(s);let activeGame='',gameCleanup=null,round=0,paid=false;const live=r=>r===round&&!$('gamesModal').hidden;function fitBoard(count,preferred){const b=q('#gameBoard');if(!b)return;const w=Math.min(innerWidth*.96,980)-28,h=Math.max(40,innerHeight*.96-195);let best={cols:preferred,size:0};for(let c=preferred;c<=Math.min(count,14);c++){const rows=Math.ceil(count/c),size=Math.floor(Math.min((w-3*(c-1))/c,(h-3*(rows-1))/rows,preferred===3?110:78));if(size>best.size)best={cols:c,size}}if(preferred===5&&count===25)best={cols:5,size:Math.floor(Math.min(w/5-3,h/5-3,78))};if(preferred===3)best={cols:3,size:Math.floor(Math.min(w/3-3,h/3-3,110))};b.style.setProperty('--cols',best.cols);b.style.setProperty('--cell',Math.max(8,best.size)+'px');b.dataset.count=count;b.dataset.preferred=preferred}window.addEventListener('resize',()=>{const b=q('#gameBoard');if(b?.dataset.count)fitBoard(+b.dataset.count,+b.dataset.preferred)});const outfits=starters.slice(0,7);const state={get coins(){return profile.coins},set coins(v){profile.coins=v}};const save=()=>saveProfile(),status=()=>updateCoins(),gameTap=()=>{},objectiveMet=()=>{},play=()=>{},buddyActive=()=>false;const toast=themedAlert;const confirmHint=async cb=>{if(await themedConfirm('Buy a hint for 5 coins?'))cb()};function reward(n){profile.coins+=n;save();status()}function result(t,m,next){const r=round;themedAlert(t+' — '+m).then(()=>{if(next&&live(r))next()})}function earned(){if(paid)return;paid=true;reward(50);result('You won!','50 coins earned.')}function full(t,html){round++;paid=false;gameCleanup?.();gameCleanup=null;$('miniTitle').textContent=t;$('fullContent').innerHTML=html}function outfit(n){const id=n==='cars'?starters[0]:n==='batcow'?starters[3]:n;const im=new Image();setPetImage(id,im);return im.getAttribute('src')}function gamesMenu(){activeGame='';full('ESSAQuest Minigames','<div id="gameChoices"></div><p>Win to earn coins!</p>');for(const [id,name,art] of [['tiles','ESSA Tiles','essa-tiles'],['tictactoe','ESSA Tic-Tac-Toe','essa-tictactoe'],['twist','ESSA Twist','essatwist'],['memory','Memory Game','memory-game'],['highway','ESSA Rush','essa-rush-machine']]){const b=document.createElement('button');const im=new Image();im.src='Games/'+art+'.png';im.onerror=()=>{im.remove()};b.append(im);const label=document.createElement('strong');label.textContent=name;b.append(label);b.onclick=()=>startGame(id);$('gameChoices').append(b)}}
 function gameScreen(title,description,gridClass=''){full(title,`<p>${description}</p><div id="gameScore"></div><div class="game-grid ${gridClass}" id="gameBoard"></div><div class="tray" id="gameTray"></div><button class="pink-button" id="restartGame">Restart</button><button class="pink-button" id="backGames">← Games Menu</button>`);q('#backGames').onclick=gamesMenu}
 function startGame(id){activeGame=id;if(id==='tictactoe')tic();if(id==='memory')memory();if(id==='tiles')tiles();if(id==='twist')twist();if(id==='highway')highway()}
 function iconTile(name){return `<img src="${outfit(name)}" alt="${name}">`}
@@ -285,7 +285,7 @@ const spawnCatalog={
 };
 const npcCatalog={township:[['moocow','MooCow'],['daisybelle','DaisyBelle']],forest:[['barnibus','Barnibus']],dirtyness:[['gabe','Gabe']],coldness:[['calfy','Calfy']],warmness:[['cookie','Cookie']]};
 const antiNames=['Boba','Brisket','Maple','Mocha','Moose','Mudpie','Oreo','Ozzie','Pepper','Puddles','Pumpkin','Sprinkles','Stormy','Stratus','Tiny','Trouble','Vanilla'];
-function ensureExpansion(){if(!profile)return;profile.gear??=[];profile.bag??={};profile.furniture??=[];profile.discovered??={};profile.metNPC??={};profile.metAnti??={};profile.homeArt??='starter-home-empty.png';profile.questWins??=0;profile.fed??=false;profile.hydrated??=false;profile.revive??=0;bg.src='Homes-unfurnished/'+profile.homeArt;}
+function ensureExpansion(){if(!profile)return;profile.gear??=[];profile.bag??={};profile.furniture??=[];profile.discovered??={};profile.metNPC??={};profile.metAnti??={};profile.homeArt??='starter-home-empty.png';profile.questWins??=0;profile.drinksConsumed=Math.max(0,Math.min(2,Math.floor(Number(profile.drinksConsumed)||0)));delete profile.fed;delete profile.hydrated;for(const k of Object.keys(profile.bag))if(k.includes('/Food/')||k.includes('/Drinks/'))delete profile.bag[k];profile.revive??=0;bg.src='Homes-unfurnished/'+profile.homeArt;}
 const oldInit=initializeWallet;initializeWallet=function(first){ensureExpansion();oldInit(first);syncExtendedHUD()};
 const oldApply=applyProfile;applyProfile=function(){oldApply();if(profile?.gear?.includes(profile.equipped)&&quest){brisket.src=gearPath(profile.equipped)}};
 if(profile)ensureExpansion();
@@ -293,7 +293,7 @@ const style=document.createElement('style');style.textContent=`
 #eqLoading{z-index:5000;background:#123a45;padding:0}
 #eqLoading img{width:100%;height:100%;object-fit:contain}
 #eqLoading .loadTrack{position:absolute;bottom:8%;width:50%;height:3%;border:2px solid white;border-radius:30px;background:#173f4a;overflow:hidden}
-#eqLoading .loadBar{height:100%;background:#41e1d9;animation:eqLoad .65s linear forwards}@keyframes eqLoad{from{width:0}to{width:100%}}
+#eqLoading .loadBar{height:100%;background:#41e1d9;animation:eqLoad 2.9s linear forwards}@keyframes eqLoad{from{width:0}to{width:100%}}
 #eqPanel{z-index:1500}#eqPanel .panel{width:min(94vw,780px);max-width:780px;text-align:center}
 .eqGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 #eqPanel .eqTile{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#d9ffff;color:#075463;text-shadow:none;min-height:100px;padding:6px}
@@ -312,33 +312,33 @@ const style=document.createElement('style');style.textContent=`
 #eqSpeech[hidden]{display:none}#eqFade{position:absolute;inset:0;background:#000;z-index:21;pointer-events:none;opacity:0}#eqFade.fade{animation:eqFade .55s ease-out}@keyframes eqFade{0%{opacity:1}100%{opacity:0}}.eqRow{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:8px 0}#eqPanel .eqTile[aria-pressed=true]{outline:3px solid #e2a91f}
 `;document.head.append(style);
 const game=document.querySelector('.game');
-game.insertAdjacentHTML('beforeend','<button id="eqHouse" hidden>✏️ House</button><button id="eqExit" hidden>← Exit</button><button id="eqQuest">Quest</button><button id="eqShop" hidden aria-label="Open shop"><img src="Interfaces/Shop.Button.png" alt="Shop"></button><div id="eqFade"></div><div id="eqBattle" hidden><div class="battleTop"><span id="eqHearts"></span><span id="eqProgress"></span></div><div id="eqSpeech" hidden></div><div class="battleBottom"><button id="eqFire">Throw Floof</button><button id="eqRevive">💙 Revive</button><button id="eqQuit">Leave quest</button></div></div>');
+game.insertAdjacentHTML('beforeend','<button id="eqHouse" hidden>✏️ House</button><span id="eqExit" hidden></span><button id="eqQuest">Quest</button><button id="eqShop" hidden aria-label="Open shop"><img src="Interfaces/Shop.Button.png" alt="Shop"></button><div id="eqFade"></div><div id="eqBattle" hidden><div class="battleTop"><span id="eqHearts"></span><span id="eqProgress"></span></div><div id="eqSpeech" hidden></div><div class="battleBottom"><button id="eqFire">Throw Floof</button><button id="eqRevive">💙 Revive</button><button id="eqQuit">Leave quest</button></div></div>');
 document.body.insertAdjacentHTML('beforeend','<div class="modal" id="eqLoading" hidden><img src="Interfaces/loading-screen.png" alt="Loading ESSAQuest"><div class="loadTrack"><div class="loadBar"></div></div></div><div class="modal" id="eqPanel" hidden><div class="panel" role="dialog" aria-modal="true"><h2 id="eqTitle"></h2><div id="eqContent"></div><div class="eqRow"><button id="eqSpeak">🔊 Hear</button><button id="eqClose">Close</button></div></div></div>');
 function panel(title){$('eqTitle').textContent=title;$('eqContent').replaceChildren();$('eqPanel').hidden=false;return $('eqContent')}
 $('eqClose').onclick=()=>$('eqPanel').hidden=true;$('eqSpeak').onclick=()=>speak($('eqTitle').textContent+'. '+$('eqContent').innerText);
 function el(tag,text,parent,cls){const a=document.createElement(tag);if(text)a.textContent=text;if(cls)a.className=cls;if(parent)parent.append(a);return a}
 function button(parent,label,fn,cls='eqAction'){const b=el('button',label,parent,cls);b.onclick=fn;return b}
 function tile(parent,label,path,fn,detail){const b=button(parent,'',fn,'eqTile');if(path){const im=el('img','',b);im.src=path;im.alt=''}el('strong',label,b);if(detail)el('small',detail,b);return b}
-function loadScene(fn){if(transitioning)return;transitioning=true;target={...pos};$('eqLoading').hidden=false;const bar=$('eqLoading').querySelector('.loadBar');bar.style.animation='none';void bar.offsetWidth;bar.style.animation='';setTimeout(()=>{try{fn()}finally{transitioning=false;$('eqLoading').hidden=true;syncExtendedHUD()}},700)}
+function loadScene(fn){if(transitioning)return;transitioning=true;target={...pos};$('eqLoading').hidden=false;const bar=$('eqLoading').querySelector('.loadBar');bar.style.animation='none';void bar.offsetWidth;bar.style.animation='';setTimeout(()=>{try{fn()}finally{transitioning=false;$('eqLoading').hidden=true;syncExtendedHUD()}},3000)}
 const stores={
  'HomezMart':'Stores-Inside/HomezMart.png','GearShop':'Stores-Inside/GearShop.png','Party House':'Stores-Inside/Party-House.png','Hangout':'Stores-Inside/Hangout.png','Library':'Other-Landmarks/Library/library-inside.png','ESSAzSquared':'Stores-Inside/ESSAzSquared.png','Trading House':'Other-Landmarks/Trading-House/tradinghouse-inside.png','ItzCold Restaurant':'Other-Landmarks/ItzCold-Restaurant/itzcold-inside.png','Snackz and Stuffz':'Stores-Inside/SnackzAndStuffz.png','TablezRus':'Stores-Inside/TablezRUs.png'
 };
 for(const [n,path] of Object.entries(stores))territoryBgs['room:'+n]=art(path);
-function travelTo(place){if(quest||transitioning)return;loadScene(()=>{room=null;editing=false;rawTravelTo(place);pos=spawnPoint(place);target={...pos};try{localStorage.setItem('essaquest-starter-position',JSON.stringify(pos))}catch{}updatePlaceLabel()});}
-function goHome(){if(quest||transitioning)return;loadScene(()=>{room=null;editing=false;rawGoHome();ensureExpansion()})}
+function travelTo(place){if(quest||transitioning)return;if(activeDrink){toast('Finish your drink first!');return}loadScene(()=>{room=null;editing=false;rawTravelTo(place);pos=spawnPoint(place);target={...pos};try{localStorage.setItem('essaquest-starter-position',JSON.stringify(pos))}catch{}updatePlaceLabel()});}
+function goHome(){if(quest||transitioning)return;if(activeDrink){toast('Finish your drink first!');return}loadScene(()=>{room=null;editing=false;rawGoHome();ensureExpansion()})}
 $('home').onclick=goHome;
 function spawnPoint(place){return ({forest:{x:760,y:710},coldness:{x:750,y:680},warmness:{x:660,y:680},dirtyness:{x:770,y:650},township:{x:770,y:730}})[place]||{x:680,y:568}}
-function enterRoom(name){if(!stores[name]||transitioning||quest)return;const origin=currentPlace;loadScene(()=>{returnPlace={place:origin,pos:{...pos}};room=name;currentPlace='room:'+name;pos={x:460,y:690};target={...pos};zoom=1;camX=camY=0;$('placeLabel').textContent=name})}
-$('eqExit').onclick=()=>{if(!room)return;loadScene(()=>{const origin=returnPlace||{place:'township',pos:spawnPoint('township')};room=null;currentPlace=origin.place;pos={x:origin.pos.x,y:Math.min(810,origin.pos.y+65)};target={...pos};updatePlaceLabel()})};
-function syncExtendedHUD(){if(!document.getElementById('eqHouse'))return;game.classList.toggle('quest-active',!!quest);$('eqHouse').hidden=currentPlace!=='house'||!!quest;$('eqExit').hidden=!room||!!quest;$('eqShop').hidden=!room||!['HomezMart','GearShop','ESSAzSquared','ItzCold Restaurant','Snackz and Stuffz','TablezRus'].includes(room)||!!quest;$('eqQuest').hidden=!!quest||!!room;$('eqBattle').hidden=!quest}
+function enterRoom(name){if(!stores[name]||transitioning||quest)return;const origin=currentPlace;loadScene(()=>{returnPlace={place:origin,pos:{...pos},door:entrances().find(b=>b.name===name)};room=name;currentPlace='room:'+name;pos={x:460,y:690};target={...pos};zoom=1;camX=camY=0;$('placeLabel').textContent=name})}
+function exitRoom(){if(!room||transitioning)return;if(activeDrink){toast('Finish your drink first!');return}loadScene(()=>{const origin=returnPlace||{place:'township',pos:spawnPoint('township')};room=null;currentPlace=origin.place;const d=origin.door;pos=d?{x:d.x,y:Math.min(855,d.y+80)}:{x:origin.pos.x,y:Math.min(855,origin.pos.y+80)};target={...pos};updatePlaceLabel()})}
+function syncExtendedHUD(){if(!document.getElementById('eqHouse'))return;game.classList.toggle('quest-active',!!quest);$('eqHouse').hidden=currentPlace!=='house'||!!quest;$('eqExit').hidden=true;$('eqShop').hidden=!room||!['HomezMart','GearShop','ESSAzSquared','ItzCold Restaurant','Snackz and Stuffz','TablezRus'].includes(room)||!!quest;$('eqQuest').hidden=!!quest||!!room;$('eqBattle').hidden=!quest}
 const townDoors=[{name:'HomezMart',x:235,y:365,w:350,h:250},{name:'GearShop',x:1280,y:595,w:365,h:280}];
 function entrances(){if(currentPlace==='township')return townDoors;return (sceneBuildings[currentPlace]||[]).map(b=>({name:b.name,x:b.x,y:b.y,w:b.w,h:b.w*.65}))}
 function nearDoor(p,b){return Math.abs(p.x-b.x)<b.w*.37&&p.y>b.y-40&&p.y<b.y+44}
 function blockedByBuilding(p,b){return Math.abs(p.x-b.x)<b.w*.43&&p.y>b.y-b.h*.45&&p.y<b.y-42}
 function worldStep(p){if(quest)return false;
- if(room)return p.x>55&&p.x<1480&&p.y>440&&p.y<810;
+ if(room){if(p.x<=125&&p.y>=445&&p.y<=810){exitRoom();return false}return p.x>55&&p.x<1480&&p.y>440&&p.y<810;}
  if(currentPlace==='coldness'&&p.x>440&&p.x<780&&p.y<220)return false;
- for(const b of entrances()){if(nearDoor(p,b)){if(stores[b.name])enterRoom(b.name);return false}if(blockedByBuilding(p,b))return false}
+ for(const b of entrances()){if(nearDoor(p,b)){if(stores[b.name])enterRoom(b.name);return false}if(blockedByBuilding(p,b)){if(stores[b.name])enterRoom(b.name);return false}}
  if(currentPlace==='township'&&Math.hypot(p.x-750,p.y-510)<100)return false;
  return true
 }
@@ -348,33 +348,33 @@ function handleWorldTap(p){if(editing&&currentPlace==='house'&&selectedFurniture
 }
 const oldNearest=nearest;nearest=function(p){if(room)return {x:Math.max(60,Math.min(1475,p.x)),y:Math.max(450,Math.min(810,p.y))};if(currentPlace==='coldness')return {x:Math.max(175,Math.min(1350,p.x)),y:Math.max(230,Math.min(800,p.y))};return oldNearest(p)};
 function extendedFrame(t,dt){if(quest){questFrame(t,dt);return}if(!profile||!$('welcome').hidden)return;if(currentPlace==='house'){for(const item of profile.furniture||[]){if(item.home!==profile.homeArt)continue;const im=art(item.id);if(im.naturalWidth){const w=130,h=w*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,item.x-w/2,item.y-h,w,h)}}}
- const spawns=spawnCatalog[currentPlace]||[],npcs=npcCatalog[currentPlace]||[];spawns.forEach(([id,name],i)=>{const x=480+i*600,y=700+(i%2)*40;const path='Spawning-ESSAs/'+id+'-spawning.png';sprite(path,x,y,84);if(Math.hypot(pos.x-x,pos.y-y)<90&&!profile.discovered[id]){profile.discovered[id]=true;saveProfile();toast(name+' discovered!')}});
+ const spawns=spawnCatalog[currentPlace]||[],npcs=npcCatalog[currentPlace]||[];spawns.forEach(([id,name],i)=>{const x=480+i*600,y=700+(i%2)*40;const path='Spawning-ESSAs/'+id+'-spawning.png';sprite(path,x,y,84);if(Math.hypot(pos.x-x,pos.y-y)<90&&!profile.discovered[id]){profile.discovered[id]=true;profile.coins+=500;saveProfile();updateCoins();themedAlert(name+' discovered! You earned 500 coins!')}});
  npcs.forEach(([id,name],i)=>{const x=350+i*800,y=570;sprite('NPC-Guides/'+id+'-npc.png',x,y,106);if(Math.hypot(pos.x-x,pos.y-y)<85&&!profile.metNPC[id]){profile.metNPC[id]=true;saveProfile();toast('You met '+name+'!')}})
 }
 function sprite(path,x,y,height){const im=art(path);if(im.complete&&im.naturalWidth){const w=height*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,x-w/2,y-height,w,height)}}
 let toastTimer;const toastEl=el('div','',game);Object.assign(toastEl.style,{position:'absolute',zIndex:22,left:'35%',top:'12%',background:'#075463',color:'white',borderRadius:'12px',padding:'10px',display:'none',pointerEvents:'none'});function toast(msg){toastEl.textContent=msg;toastEl.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.style.display='none',2500)}
 const snackRoot='Stores-Inventory/snackzandstuffz-inventory/';
-const foods=['banana-disks','beef-yarn','blueberry-bites','gizm-os','pb-chicken-rice','rainbow-rocks','rocks-classic','spinach-slices'];
+
 const drinks=['apple-cider','essa-ccino','essa-doo','essa-milk','hot-cocoa','lemonade','orange-soda','party-paws-energy','pumpkin-spice','strawberry-soda','water-for-essas'];
 const restaurant=['apple-cider','essa-ccino','hot-cocoa','pumpkin-spice','water-for-essas'];
 const furnitureRoot='Stores-Inventory/tablezRus-inventory/';
 const furnitureGroups={Sofa:['green','orange','pink','teal','yellow'].map(v=>furnitureRoot+'Sofas/sofa-'+v+'.png'),Slide:['blue','pink','yellow'].map(v=>furnitureRoot+'Playground-Classics/slide-'+v+'.png'),Chair:[furnitureRoot+'Tables chairs/chair-wood.png'],Table:[furnitureRoot+'Tables chairs/table-wood.png']};
 function titleCase(s){return s.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}
-function buy(cost,action){if(profile.coins<cost){themedAlert('Not enough coins');return false}profile.coins-=cost;action();saveProfile();updateCoins();return true}
+function buy(cost,action){if(profile.coins<cost){themedAlert('Not enough coins');return false}profile.coins-=cost;action();saveProfile();updateCoins();themedAlert('Purchase successful! '+cost+' coins spent.');return true}
 function shop(){if(!profile)return;let root=panel(room);el('p','Balance: '+profile.coins.toLocaleString()+' coins',root);
  const grid=el('div','',root,'eqGrid');
  if(room==='GearShop'){for(const id of starters){const owned=profile.gear.includes(id);tile(grid,gearNames[id],gearPath(id),()=>{if(owned)return;if(buy(250,()=>profile.gear.push(id)))shop()},owned?'Owned':'250 coins • Adventure Approved')}tile(grid,'Revive Floof',revivePath,()=>{if(buy(100,()=>profile.revive++))shop()},'100 coins • Owned: '+profile.revive)}
  else if(room==='ESSAzSquared'){$('eqPanel').hidden=true;collection(true)}
  else if(room==='HomezMart'){for(const f of ['starter-home-empty.png','starter-house-empty.png'])tile(grid,f==='starter-home-empty.png'?'Starter Home':'Starter House','Homes-unfurnished/'+f,()=>{profile.homeArt=f;saveProfile();ensureExpansion();toast('House selected')},'Available')}
  else if(room==='TablezRus'){for(const [label,paths] of Object.entries(furnitureGroups)){tile(grid,label,paths[0],()=>chooseFurniture(label,paths),'Select color')}}
- else if(room==='Snackz and Stuffz'){for(const [folder,list] of [['Food',foods],['Drinks',drinks]])for(const id of list){const path=snackRoot+folder+'/'+id+'.png';tile(grid,titleCase(id),path,()=>{if(buy(50,()=>profile.bag[path]=(profile.bag[path]||0)+1))shop()},'50 coins')};button(root,'Eat / drink from backpack',openBag)}
- else if(room==='ItzCold Restaurant'){for(const id of restaurant){tile(grid,titleCase(id),'Other-Landmarks/ItzCold-Restaurant/ItzCold-Inventory/'+id+'.png',()=>{if(buy(50,()=>profile.hydrated=true)){toast('Enjoyed at ItzCold!');shop()}},'50 coins • Consume here')}}
+ else if(room==='Snackz and Stuffz'){for(const id of drinks){const path=snackRoot+'Drinks/'+id+'.png';tile(grid,titleCase(id),path,()=>consumeDrink(path),'Free • Drink here')}}
+ else if(room==='ItzCold Restaurant'){for(const id of restaurant){const path='Other-Landmarks/ItzCold-Restaurant/ItzCold-Inventory/'+id+'.png';tile(grid,titleCase(id),path,()=>consumeDrink(path),'Free • Drink here')}}
 }
 $('eqShop').onclick=shop;
 function chooseFurniture(label,paths){const root=panel(label);let chosen=paths[0];const preview=el('img','',root);preview.style.cssText='height:150px;max-width:100%;object-fit:contain';preview.src=chosen;const row=el('div','','',);root.append(row);row.className='eqRow';for(const path of paths)button(row,titleCase(path.split('/').pop().replace(/\.png$/,'').split('-').pop()),()=>{chosen=path;preview.src=path});button(root,'Buy • 100 coins',()=>{if(buy(100,()=>profile.bag[chosen]=(profile.bag[chosen]||0)+1)){toast('Furniture purchased');shop()}});button(root,'Back',shop)}
-function openBag(){const root=panel('Backpack');const grid=el('div','',root,'eqGrid');for(const [path,count] of Object.entries(profile.bag)){if(!count||!path.startsWith(snackRoot))continue;tile(grid,titleCase(path.split('/').pop().replace('.png','')),path,()=>{profile.bag[path]--;if(path.includes('/Food/'))profile.fed=true;else profile.hydrated=true;saveProfile();openBag()},'Consume • '+count+' owned')}el('p','Food: '+(profile.fed?'Ready':'Needed')+' • Drink: '+(profile.hydrated?'Ready':'Needed'),root)}
-$('eqHouse').onclick=()=>{if(editing){editing=false;selectedFurniture=null;toast('House saved');$('eqHouse').textContent='✏️ House';return}const root=panel('Edit your house');button(root,'Swap house',()=>{const r=panel('Choose house');const grid=el('div','',r,'eqGrid');for(const f of ['starter-home-empty.png','starter-house-empty.png'])tile(grid,f==='starter-home-empty.png'?'Starter Home':'Starter House','Homes-unfurnished/'+f,()=>{profile.homeArt=f;saveProfile();ensureExpansion();$('eqPanel').hidden=true})});button(root,'🧹 Clear furniture',async()=>{if(await themedConfirm('Return all placed furniture in this house to your inventory?')){profile.furniture=profile.furniture.filter(i=>i.home!==profile.homeArt);saveProfile();$('eqPanel').hidden=true}});button(root,'Backpack',openBag);const grid=el('div','',root,'eqGrid');for(const [id,count] of Object.entries(profile.bag)){if(!id.startsWith(furnitureRoot)||!count)continue;const available=count-profile.furniture.filter(f=>f.id===id).length;if(available>0)tile(grid,titleCase(id.split('/').pop().replace('.png','')),id,()=>{editing=true;selectedFurniture=id;$('eqPanel').hidden=true;$('eqHouse').textContent='✓ Done';toast('Tap the floor to place furniture')},available+' available')}};
-const oldHandle=handleWorldTap;handleWorldTap=function(p){if(editing&&selectedFurniture&&profile.furniture.filter(f=>f.id===selectedFurniture).length>=profile.bag[selectedFurniture]){toast('All copies placed');return true}return oldHandle(p)}
+
+
+
 let bookPage=0;
 $('journeyButton').onclick=()=>{bookPage=0;showBook()};
 function showBook(){const places=Object.keys(spawnCatalog),where=places[bookPage];const root=panel('Journey Book — '+(where==='township'?'Handlessa Township':titleCase(where)));const pages=el('div','',root,'eqBook');const left=el('section','',pages,'eqPage'),right=el('section','',pages,'eqPage');el('h3','Spawning ESSAs',left);el('h3','NPC guides',right);for(const [id,name] of spawnCatalog[where]){const found=profile.discovered[id];if(found){const im=el('img','',left);im.src='Spawning-ESSAs/'+id+'-spawning.png';im.style.height='65px';el('p',name,left)}else{el('div','🐾︎',left,'eqPaw');el('p','Not discovered',left)}}for(const [id,name] of npcCatalog[where]){el('p',profile.metNPC[id]?name:'🐾 Not met yet',right)}const row=el('div','',root,'eqRow');button(row,'◀',()=>{bookPage=(bookPage+places.length-1)%places.length;showBook()});el('span',(bookPage+1)+' / '+places.length,row);button(row,'▶',()=>{bookPage=(bookPage+1)%places.length;showBook()});button(root,'Anti-ESSAs',()=>{const r=panel('Journey Book — Anti-ESSAs');const g=el('div','',r,'eqGrid');for(const n of antiNames){if(profile.metAnti[n])tile(g,n,'Anti-ESSAs/Anti-'+n+'.png',()=>speak(n));else{const b=el('div','',g);el('div','🐾︎',b,'eqPaw');el('small','Unknown',b)}}button(r,'Back',showBook)})}
@@ -384,7 +384,7 @@ const questRoot='Quest-Items/Training-Grounds/';
 const clean='Quest-Items/Battle/Clean-Floof.png',anti='Quest-Items/Battle/Anti-Floof.png';
 const questButton=button(frame,'QUESTS',()=>{mapModal.hidden=true;openQuests()});questButton.className='map-destination baked';questButton.style.cssText='left:86%;top:5%;width:9%;height:8%;background:#0b8290;color:white;border-radius:9px;font-size:clamp(10px,1.8vw,23px)';
 $('eqQuest').onclick=openQuests;
-function openQuests(){if(!profile||quest)return;const root=panel('Quests');el('p','Training Grounds'+(profile.questWins?' • Completed — Replay available':''),root);el('p','Adventure Approved gear: '+(profile.gear.includes(profile.equipped)?'Ready':'Buy a matching geared ESSA at GearShop'),root);el('p','Food: '+(profile.fed?'Ready':'Needed')+' • Drink: '+(profile.hydrated?'Ready':'Needed'),root);button(root,'Eat / drink',openBag);button(root,'Begin Training Grounds',()=>{if(!profile.gear.includes(profile.equipped)){toast('Equip a starter ESSA with matching adventure gear');return}if(!profile.fed||!profile.hydrated){toast('Eat and drink before your quest');return}$('eqPanel').hidden=true;startQuest()})}
+function openQuests(){if(!profile||quest)return;const root=panel('Quests');el('p','Training Grounds'+(profile.questWins?' • Completed — Replay available':''),root);el('p','Adventure Approved gear: '+(questGear()?'Ready':'Buy a geared ESSA at GearShop'),root);el('p','Drinks: '+profile.drinksConsumed+'/2'+(profile.drinksConsumed===2?' • Ready':' • Visit a drink shop'),root);button(root,'Begin Training Grounds',()=>{if(!questGear()){themedAlert('Buy at least one Adventure Approved ESSA at GearShop.');return}if(profile.drinksConsumed<2||activeDrink){themedAlert('Finish two free drinks before your quest.');return}$('eqPanel').hidden=true;startQuest()})}
 const dialogue=[
  ['Training-Grounds.png','Welcome to your first ESSAQuest, the Training Grounds.'],['Training-Grounds.png','Handlessa is under attack by the Animals that Aren’t Emotionally Supportive'],['Training-Grounds.png','Also known as the A.T.A.E.S.'],['Training-Grounds.png','But I like to call them Anti-ESSAs.'],
  ['Training-Grounds-2.png','Anti-ESSAs are just like you and I.'],
@@ -394,7 +394,7 @@ const dialogue=[
  ['Training-Grounds.png','Alright, time to get to training.'],['Training-Grounds.png','And remember, your team can only do so much.']
 ];
 const closing=[['Training-Grounds.png','Good work.'],['Training-Grounds.png','Your Quests are accessible from the map now. One Quest at a time.'],['Training-Grounds.png','Try Extrovert Edition to play online with friends.'],['Training-Grounds.png','Buh-Bye!']];
-function startQuest(){loadScene(()=>{profile.fed=false;profile.hydrated=false;saveProfile();room=null;currentPlace='house';zoom=1;camX=camY=0;quest={stage:'intro',line:0,hits:0,cleared:0,npcRevive:true,x:320,y:520,shots:[],enemies:[],lastFire:0,lastEnemy:0,scene:'Training-Grounds.png'};applyProfile();showDialogue()})}
+function startQuest(){loadScene(()=>{profile.drinksConsumed=0;saveProfile();room=null;currentPlace='house';zoom=1;camX=camY=0;quest={gearId:questGear(),stage:'intro',line:0,hits:0,cleared:0,npcRevive:true,x:320,y:520,shots:[],enemies:[],lastFire:0,lastEnemy:0,scene:'Training-Grounds.png'};applyProfile();showDialogue()})}
 function showDialogue(){const q=quest;const lines=q.stage==='outro'?closing:dialogue;if(q.line>=lines.length){if(q.stage==='outro'){finishQuest(true);return}q.stage='battle';q.scene='Training-Grounds-2.png';q.enemies=[];for(let i=0;i<3;i++){const n=antiNames[(Math.floor(Math.random()*antiNames.length)+i)%antiNames.length];q.enemies.push({name:n,x:1150+i*120,y:400+i*125,hits:0,phase:i*2});profile.metAnti[n]=true}saveProfile();$('eqSpeech').hidden=true;toast('Bigger quests will need help.');battleHUD();return}
  const prev=q.scene;[q.scene,q.message]=lines[q.line];if(prev!==q.scene){const f=$('eqFade');f.classList.remove('fade');void f.offsetWidth;f.classList.add('fade')}if(q.stage==='intro'&&q.line===0){profile.metNPC.moocow=true;saveProfile()}const box=$('eqSpeech');box.hidden=false;box.replaceChildren();el('strong','MooCow',box);el('p',q.message,box);button(box,'🔊 Hear',()=>speak(q.message));button(box,'Next',()=>{q.line++;showDialogue()});speak(q.message);battleHUD()
 }
@@ -405,14 +405,122 @@ function finishQuest(win){if(!quest||transitioning)return;loadScene(()=>{quest=n
 const qKeys=new Set();window.addEventListener('keydown',e=>{if(!quest)return;if(phase2Directions[e.code]){e.preventDefault();qKeys.add(e.code)}if(e.code==='Space'){e.preventDefault();fire()}});window.addEventListener('keyup',e=>qKeys.delete(e.code));window.addEventListener('blur',()=>qKeys.clear());
 c.addEventListener('pointerdown',e=>{if(!quest||quest.stage!=='battle')return;const p=worldAt(coords(e));if(p.x>850){fire(p.x,p.y)}else{quest.tx=p.x;quest.ty=p.y}});
 let qPadFire=false,qPadNext=false;
-function questFrame(t,dt){const q=quest;if(!$('dialogModal').hidden||!$('settingsModal').hidden)dt=0;paint(questRoot+q.scene,0,0,WORLD_W,WORLD_H);if(q.stage!=='battle'){if(q.scene!=='Toy-Factory.png'){sprite('NPC-Guides/moocow-npc.png',770,630,150);sprite(gearPath(profile.equipped),350,690,112);if(q.scene==='Training-Grounds-2.png'){sprite(gearPath(starters.find(x=>x!==profile.equipped)),440,510+Math.sin(t/280)*75,120);sprite('Anti-ESSAs/Anti-Boba.png',1150,510-Math.sin(t/280)*75,120);const f=(t%1100)/1100;paint(clean,460+f*620,465,40,40);paint(anti,1120-f*620,525,40,40)}}let pad;try{pad=[...navigator.getGamepads()].find(p=>p?.connected)}catch{}if(pad){const b=pad.buttons[0]?.pressed;if(b&&!qPadNext)$('eqSpeech').querySelector('button:last-child')?.click();qPadNext=b}return}
+function questFrame(t,dt){const q=quest;if(!$('dialogModal').hidden||!$('settingsModal').hidden)dt=0;paint(questRoot+q.scene,0,0,WORLD_W,WORLD_H);if(q.stage!=='battle'){if(q.scene!=='Toy-Factory.png'){sprite('NPC-Guides/moocow-npc.png',770,630,150);sprite(gearPath(q.gearId),350,690,112);if(q.scene==='Training-Grounds-2.png'){sprite(gearPath(starters.find(x=>x!==q.gearId)),440,510+Math.sin(t/280)*75,120);sprite('Anti-ESSAs/Anti-Boba.png',1150,510-Math.sin(t/280)*75,120);const f=(t%1100)/1100;paint(clean,460+f*620,465,40,40);paint(anti,1120-f*620,525,40,40)}}let pad;try{pad=[...navigator.getGamepads()].find(p=>p?.connected)}catch{}if(pad){const b=pad.buttons[0]?.pressed;if(b&&!qPadNext)$('eqSpeech').querySelector('button:last-child')?.click();qPadNext=b}return}
  let dx=0,dy=0;for(const k of qKeys){dx+=phase2Directions[k][0];dy+=phase2Directions[k][1]}let pad;try{pad=[...navigator.getGamepads()].find(p=>p?.connected)}catch{}if(pad){dx+=Math.abs(pad.axes[0])>.2?pad.axes[0]:0;dy+=Math.abs(pad.axes[1])>.2?pad.axes[1]:0;const b=pad.buttons[0]?.pressed||pad.buttons[7]?.pressed;if(b&&!qPadFire)fire();qPadFire=b}if(dx||dy){q.tx=q.ty=null}else if(q.tx!=null){dx=q.tx-q.x;dy=q.ty-q.y;if(Math.hypot(dx,dy)<12){q.tx=q.ty=null;dx=dy=0}}const mag=Math.hypot(dx,dy)||1;if(q.hits<6){q.x=Math.max(80,Math.min(825,q.x+dx/mag*380*dt));q.y=Math.max(340,Math.min(q.scene==='Training-Grounds-2.png'?610:790,q.y+dy/mag*380*dt))}
- sprite(gearPath(profile.equipped),q.x,q.y,110);const allies=starters.filter(id=>id!==profile.equipped).slice(0,3);allies.forEach((id,i)=>sprite(gearPath(id),115+i*135,700+Math.sin(t/500+i)*20,85));
+ sprite(gearPath(q.gearId),q.x,q.y,110);const allies=starters.filter(id=>id!==q.gearId).slice(0,3);allies.forEach((id,i)=>sprite(gearPath(id),115+i*135,700+Math.sin(t/500+i)*20,85));
  const alive=q.enemies.filter(e=>e.hits<10);for(const e of alive){e.y=480+Math.sin(t/700+e.phase)*105;sprite('Anti-ESSAs/Anti-'+e.name+'.png',e.x,e.y,115);ctx.fillStyle='#371347';ctx.fillRect(e.x-45,e.y-125,90,8);ctx.fillStyle='#c17bff';ctx.fillRect(e.x-45,e.y-125,90*(10-e.hits)/10,8)}
  if(dt>0&&q.hits<6&&t-q.lastEnemy>1050&&alive.length){q.lastEnemy=t;for(const e of alive){const vx=q.x-e.x,vy=q.y-45-(e.y-45),d=Math.hypot(vx,vy)||1;q.shots.push({x:e.x,y:e.y-45,vx:vx/d*365,vy:vy/d*365,good:false})}}
  for(const p of q.shots){p.x+=p.vx*dt;p.y+=p.vy*dt;paint(p.good?clean:anti,p.x-24,p.y-24,48,48);if(p.good){const e=alive.find(e=>Math.hypot(p.x-e.x,p.y-(e.y-45))<73);if(e){p.dead=true;e.hits++;if(e.hits===10){q.cleared++;battleHUD();toast(e.name+' cleaned!');if(q.cleared===1)q.scene='Training-Grounds-3.png';if(q.cleared===2)q.scene='Training-Grounds-2.png'}}}else if(q.hits<6&&Math.hypot(p.x-q.x,p.y-(q.y-45))<43){p.dead=true;q.hits++;battleHUD();if(q.hits===6){if(q.npcRevive){q.npcRevive=false;q.hits=0;toast('Your team revived you!');battleHUD()}else if(profile.revive){toast('Deep sleep! Use a Revive Floof.')}else{q.stage='failed';themedAlert('You fell into a deep sleep. Try again!').then(()=>finishQuest(false))}}}}
  q.shots=q.shots.filter(p=>!p.dead&&p.x>0&&p.x<1536&&p.y>0&&p.y<921);if(q.cleared>=3){q.stage='outro';q.line=0;q.shots=[];showDialogue()}
 }
+// Tester update: no scrolling, drink readiness, door exits and furniture editing.
+let activeDrink=null;
+function questGear(){return profile?.gear?.includes(profile.equipped)?profile.equipped:profile?.gear?.find(id=>starters.includes(id))}
+function consumeDrink(path){
+ if(activeDrink){themedAlert('Finish your current drink first!');return}
+ $('eqPanel').hidden=true;
+ const owner=profile;
+ activeDrink={path,owner};
+ art(path);toast('Free drink selected! Enjoy!');
+ setTimeout(()=>{
+  if(activeDrink?.owner!==owner)return;
+  activeDrink=null;
+  if(profile!==owner)return;
+  profile.drinksConsumed=Math.min(2,(profile.drinksConsumed||0)+1);
+  saveProfile();toast('Drink finished! '+profile.drinksConsumed+'/2');
+ },5000);
+}
+$('gamesModal').addEventListener('pointerdown',e=>{if(!e.target.closest('button')?.disabled)clickSound(true)},true);
+const editStyle=document.createElement('style');editStyle.textContent=`
+.modal .panel{position:absolute!important;left:50%;top:50%;max-height:none!important;overflow:visible!important;transform:translate(-50%,-50%) scale(var(--panel-fit,1));transform-origin:center}
+#eqPanel .panel{width:min(90vw,820px);box-sizing:border-box}
+#eqPanel .eqGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#eqPanel .eqTile{min-height:76px;padding:4px;font-size:clamp(12px,2vw,18px)}
+#eqPanel .eqTile img{height:clamp(45px,12vh,75px)}
+#eqPanel .eqTile[hidden]{display:none}
+#eqPanel .eqPage{padding:4px}
+#eqPanel h2,#eqPanel p{margin:6px 0}
+#eqPanel .eqRow{margin:5px 0}
+.eqPager{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px}
+.settingsTabs{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.settingsTabs button{font-size:clamp(12px,2vw,17px);padding:6px 10px}
+#eqEditor{position:absolute;z-index:23;bottom:0;left:0;right:0;background:#075463;color:#fff;border-top:3px solid #5ce1dd;padding:.6% 1%;display:flex;flex-direction:column;gap:3px;font-size:1.5cqw}
+#eqEditor[hidden]{display:none}
+#eqEditor .editorRow{display:flex;align-items:center;justify-content:center;gap:5px}
+#eqEditor button{border:1px solid #064856;border-radius:7px;background:#cafff7;color:#064856;font-size:1.55cqw;font-weight:bold;padding:4px 8px;cursor:pointer}
+#eqEditor button:disabled{opacity:.45;cursor:default}
+#eqEditor .fSlot{width:9%;height:8cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:2px}
+#eqEditor .fSlot img{width:100%;height:5cqw;object-fit:contain}
+#eqEditor .fSlot[aria-pressed=true]{outline:3px solid #ffd565}
+#eqEditor .fSlot span{font-size:1.2cqw}
+`;document.head.append(editStyle);
+function fitPanels(){
+ for(const p of document.querySelectorAll('.modal:not([hidden]) .panel')){
+  const w=p.offsetWidth,h=p.offsetHeight;
+  if(w&&h)p.style.setProperty('--panel-fit',Math.min(1,(innerWidth-16)/w,(innerHeight-16)/h).toFixed(4));
+ }
+}
+const panelObserver=new ResizeObserver(fitPanels);
+document.querySelectorAll('.modal .panel').forEach(p=>panelObserver.observe(p));
+window.addEventListener('resize',fitPanels);
+new MutationObserver(fitPanels).observe(document.body,{attributes:true,attributeFilter:['hidden'],subtree:true,childList:true});
+function paginateGrid(grid){
+ if(grid.dataset.paged)return;
+ const cells=[...grid.children];if(cells.length<=4)return;
+ grid.dataset.paged='true';let pageIndex=0;
+ const nav=el('div','',null,'eqPager');grid.after(nav);
+ const back=button(nav,'◀',()=>{pageIndex--;draw()}),label=el('span','',nav),next=button(nav,'▶',()=>{pageIndex++;draw()});
+ function draw(){const pages=Math.ceil(cells.length/4);pageIndex=Math.max(0,Math.min(pages-1,pageIndex));cells.forEach((c,i)=>c.hidden=Math.floor(i/4)!==pageIndex);label.textContent=(pageIndex+1)+' / '+pages;back.disabled=pageIndex===0;next.disabled=pageIndex===pages-1;fitPanels()}
+ draw();
+}
+new MutationObserver(()=>document.querySelectorAll('#eqContent .eqGrid').forEach(paginateGrid)).observe($('eqContent'),{childList:true,subtree:true});
+const settingsPanel=settingsModal.querySelector('.panel'),settingSections=[];
+for(const h of [...settingsPanel.querySelectorAll('h3')]){
+ const section=el('section');h.before(section);let n=h.nextElementSibling;section.append(h);
+ while(n&&n.tagName!=='H3'&&n.id!=='settingsStatus'){const next=n.nextElementSibling;section.append(n);n=next}
+ settingSections.push(section);
+}
+const settingsTabs=el('div','',null,'settingsTabs');$('settingsTitle').after(settingsTabs);
+settingSections.forEach((section,i)=>button(settingsTabs,section.querySelector('h3').textContent,()=>{settingSections.forEach((s,j)=>s.hidden=i!==j);fitPanels()}));
+settingSections.forEach((s,i)=>s.hidden=i!==0);
+let editIndex=-1,editPage=0;
+const editor=el('div','',game);editor.id='eqEditor';editor.hidden=true;
+function availableFurniture(id){return (profile.bag[id]||0)-profile.furniture.filter(f=>f.id===id).length}
+function renderEditor(){
+ editor.hidden=!editing||currentPlace!=='house'||!!quest;
+ if(editor.hidden)return;
+ editor.replaceChildren();
+ const tools=el('div','',editor,'editorRow');
+ button(tools,'Swap house',()=>{const r=panel('Choose house');const g=el('div','',r,'eqGrid');for(const f of ['starter-home-empty.png','starter-house-empty.png'])tile(g,f==='starter-home-empty.png'?'Starter Home':'Starter House','Homes-unfurnished/'+f,()=>{profile.homeArt=f;saveProfile();ensureExpansion();editIndex=-1;selectedFurniture=null;$('eqPanel').hidden=true;renderEditor()})});
+ button(tools,'🧹 Clear',async()=>{if(await themedConfirm('Return all furniture in this house to inventory?')){profile.furniture=profile.furniture.filter(i=>i.home!==profile.homeArt);editIndex=-1;selectedFurniture=null;saveProfile();renderEditor()}});
+ const ret=button(tools,'Return item',()=>{if(editIndex>=0){profile.furniture.splice(editIndex,1);editIndex=-1;selectedFurniture=null;saveProfile();renderEditor()}});ret.disabled=editIndex<0;
+ el('span',editIndex>=0?'Tap a new location':selectedFurniture?'Tap to place':'Tap furniture to move it',tools);
+ button(tools,'Done',()=>{editing=false;editIndex=-1;selectedFurniture=null;renderEditor();toast('House saved')});
+ const row=el('div','',editor,'editorRow'),ids=Object.keys(profile.bag).filter(id=>id.startsWith(furnitureRoot)&&profile.bag[id]>0);
+ const pages=Math.max(1,Math.ceil(ids.length/6));editPage=Math.max(0,Math.min(pages-1,editPage));
+ const prev=button(row,'◀',()=>{editPage--;renderEditor()});prev.disabled=editPage===0;
+ for(let i=0;i<6;i++){const id=ids[editPage*6+i],b=button(row,'',()=>{selectedFurniture=id;editIndex=-1;renderEditor()},'fSlot');if(id){const img=el('img','',b);img.src=id;img.alt=titleCase(id.split('/').pop().replace('.png',''));el('span',availableFurniture(id)+' left',b);b.disabled=availableFurniture(id)<=0;b.setAttribute('aria-pressed',String(selectedFurniture===id));}else{b.disabled=true;el('span','Empty',b)}}
+ const next=button(row,'▶',()=>{editPage++;renderEditor()});next.disabled=editPage>=pages-1;
+}
+$('eqHouse').onclick=()=>{editing=!editing;selectedFurniture=null;editIndex=-1;editPage=0;target={...pos};renderEditor()};
+const previousSync=syncExtendedHUD;syncExtendedHUD=function(){previousSync();if(!editing||currentPlace!=='house')editor.hidden=true};
+const previousTap=handleWorldTap;handleWorldTap=function(p){
+ if(room&&p.x<260){target=nearest({x:70,y:Math.max(450,Math.min(800,p.y))});return true}
+ if(editing&&currentPlace==='house'){
+  if(editIndex>=0){if(inside(p)){const item=profile.furniture[editIndex];if(item){item.x=p.x;item.y=p.y;saveProfile()}editIndex=-1;renderEditor()}else toast('Choose a spot on your floor or yard');return true}
+  for(let i=profile.furniture.length-1;i>=0;i--){const f=profile.furniture[i];if(f.home!==profile.homeArt)continue;const im=art(f.id);let h=im.naturalWidth?130*im.naturalHeight/im.naturalWidth:130;if(Math.abs(p.x-f.x)<=65&&p.y>=f.y-h&&p.y<=f.y+12){editIndex=i;selectedFurniture=null;renderEditor();return true}}
+  if(selectedFurniture&&availableFurniture(selectedFurniture)>0&&inside(p)){profile.furniture.push({id:selectedFurniture,x:p.x,y:p.y,home:profile.homeArt});saveProfile();if(availableFurniture(selectedFurniture)<=0)selectedFurniture=null;renderEditor()}
+  return true;
+ }
+ return previousTap(p);
+};
+const previousFrame=extendedFrame;extendedFrame=function(t,dt){
+ previousFrame(t,dt);
+ if(!quest&&profile&&activeDrink?.owner===profile&&$('welcome').hidden)sprite(activeDrink.path,pos.x-83,pos.y-12,65);
+ if(editing&&currentPlace==='house'&&editIndex>=0){const f=profile.furniture[editIndex];if(f){const im=art(f.id),h=im.naturalWidth?130*im.naturalHeight/im.naturalWidth:130;ctx.save();ctx.strokeStyle='#ffd565';ctx.lineWidth=5;ctx.setLineDash([9,6]);ctx.strokeRect(f.x-69,f.y-h-4,138,h+8);ctx.restore()}}
+};
+fitPanels();
+
 syncExtendedHUD();
 
 </script></body></html>
